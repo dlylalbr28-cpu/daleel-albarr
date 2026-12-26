@@ -1,7 +1,7 @@
-const CACHE='daleel-albarr-shell-v21-2';
+const CACHE='daleel-albarr-shell-v24';
 const SAT_CACHE='daleel-satellite-modis-v1';
 const ROAD_CACHE='daleel-offline-roads-v1';
-const APP_FILES=['./','./index.html','./styles.css?v=21','./nav-core.js?v=21','./app.js?v=21','./manifest.webmanifest','./icon.svg',
+const APP_FILES=['./','./index.html','./styles.css?v=23','./nav-core.js?v=23','./app.js?v=23','./manifest.webmanifest','./logo.png','./favicon.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png',
  './vendor/leaflet/leaflet.css','./vendor/leaflet/leaflet.js',
  './vendor/leaflet/images/marker-icon.png','./vendor/leaflet/images/marker-icon-2x.png','./vendor/leaflet/images/marker-shadow.png',
  './vendor/leaflet/images/layers.png','./vendor/leaflet/images/layers-2x.png'];

@@ -50,7 +50,7 @@ const summary=await page.textContent('#routeSummary');
 ok('online route drawn',await page.evaluate(()=>!document.getElementById('startNavBtn').disabled),summary);
 
 /* Start navigation, simulate GPS movement along the way */
-await page.click('#startNavBtn');await page.waitForTimeout(1200);
+await page.click('#startNavBtn');await page.waitForTimeout(600);await page.click('#enableLocationBtn');await page.waitForTimeout(1200);
 const car1=await page.evaluate(()=>{const el=document.querySelector('.vehicle-marker');return el?el.getBoundingClientRect().x+','+el.getBoundingClientRect().y:null});
 const rem1=await page.textContent('#navRemaining');
 ok('car marker appears',!!car1,car1+' remaining='+rem1);
