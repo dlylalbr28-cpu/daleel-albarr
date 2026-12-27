@@ -87,9 +87,20 @@ body.navigation-mode .nav-side-info{display:grid;position:absolute;z-index:810;r
 
 /* V24: زر أسماء المناطق فوق الخريطة + نافذة فتح الموقع قبل الرحلة */
 .wild-label-icon{pointer-events:auto}
-#labelsBtn.active{background:var(--gold);color:#1a211b;border-color:var(--gold)}
 #locationDialog{width:min(460px,calc(100% - 28px))}
 #locationDialog .hint{font-size:16px;line-height:1.9}
 #locationDialog .button-row{margin-top:12px}
 #enableLocationBtn{flex:1}
 @media(max-width:800px){.map-actions{flex-wrap:wrap}.map-actions>*{flex:1 1 42%}}
+
+/* V25: سهم ذهبي مناسب للتصميم + طي قائمة الخريطة العلوية */
+.menu-toggle{display:inline-flex;align-items:center;gap:7px;color:var(--gold)}
+.menu-icon{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#e5b96f22;border:1px solid #e5b96f55;color:var(--gold);transition:transform .25s}
+.menu-icon svg{display:block}
+#menuBtn.menu-collapsed .menu-icon{transform:rotate(180deg)}
+.map-menu-toggle{display:grid;place-items:center;min-width:48px;color:var(--gold);flex:none}
+.map-menu-toggle svg{display:block;transition:transform .25s}
+.map-toolbar.map-menu-collapsed .map-actions{display:none}
+.map-toolbar.map-menu-collapsed .map-menu-toggle svg{transform:rotate(180deg)}
+.map-toolbar.map-menu-collapsed{min-height:0}
+@media(max-width:800px){.map-toolbar{flex-direction:row;flex-wrap:wrap;align-items:center}.map-title{flex:1;min-width:0}.map-actions{order:3}.map-menu-toggle{order:2}}

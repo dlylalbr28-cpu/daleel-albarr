@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),KEY='daleel-albarr-v2';
-const TAYMA={lat:27.6226,lng:38.5393};let data=loadData(),currentPosition=null,pendingPoint=null,recording=false,track=[],recordWatchId=null,followWatchId=null,addMode=false,currentRegion='saudi',currentLayer='satellite',searchMarker=null,rangeCircle=null,taymaMarker=null,userMarker=null,trackLine=null;
+const TAYMA={lat:27.6226,lng:38.5393};let data=loadData(),currentPosition=null,pendingPoint=null,recording=false,track=[],recordWatchId=null,followWatchId=null,addMode=false,currentLayer='satellite',searchMarker=null,userMarker=null,trackLine=null;
 $('appShell').classList.toggle('sidebar-hidden',innerWidth>800);
 const map=L.map('map',{zoomControl:false,minZoom:4,worldCopyJump:true}).setView([27.3,39.5],6);map.createPane('labelsPane');map.getPane('labelsPane').style.zIndex=650;map.getPane('labelsPane').style.pointerEvents='none';L.control.zoom({position:'bottomleft'}).addTo(map);
 const imagery=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics'});
@@ -9,7 +9,7 @@ let nasaDate=(satMeta&&satMeta.date)||new Date(Date.now()-2*86400000).toISOStrin
 let nasaLayer=(satMeta&&satMeta.layer)||'VIIRS_NOAA20_CorrectedReflectance_TrueColor';
 const nasaUrl=z=>`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${nasaLayer}/default/${nasaDate}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`;
 const nasaOffline=L.tileLayer(nasaUrl(),{crossOrigin:true,minZoom:1,maxZoom:19,maxNativeZoom:9,attribution:'NASA GIBS · '+nasaLayer+' · '+nasaDate});
-const esriLabels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.95,pane:'labelsPane',attribution:'Labels © Esri'});let labelsVisible=true;try{labelsVisible=localStorage.getItem('daleel-labels-visible')!=='0'}catch{}
+const esriLabels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.95,pane:'labelsPane',attribution:'Labels © Esri'});let labelsVisible=true;
 const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
 const topo=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.48,attribution:'Terrain hillshade © Esri'});
 let markers=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map),wildLabels=L.layerGroup().addTo(map),offlineSatelliteMode=false,wildFetchTimer=null,wildFetchController=null,wildLabelCount=0;let destination=null,routeGeometry=null,navigating=false,vehicleMarker=null,navWatchId=null,selectedMapPoint=null,routeDistanceMeters=null,routeDurationSeconds=null,rerouting=false,lastRerouteAt=0,smoothedSpeedMps=null,lastNavFix=null,vehicleAnimFrame=null,vehicleAnimFrom=null;const offRouteDetector=DaleelNav.createOffRouteDetector({baseThresholdMeters:65,consecutiveFixes:3,cooldownMs:30000});imagery.addTo(map);if(labelsVisible)esriLabels.addTo(map);
@@ -21,12 +21,21 @@ function animateVehicle(to,heading){if(!vehicleMarker){vehicleMarker=L.marker([t
 function formatEta(sec){if(!Number.isFinite(sec)||sec<=0)return 'وصلت';const m=Math.max(1,Math.round(sec/60));return m>=60?`${Math.floor(m/60)} س ${m%60} د`:`${m} دقيقة`}
 function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY))||{};return {places:Array.isArray(x.places)?x.places:[],tracks:Array.isArray(x.tracks)?x.tracks:[],preparedTrips:Array.isArray(x.preparedTrips)?x.preparedTrips:[]}}catch{return {places:[],tracks:[],preparedTrips:[]}}}function persist(){localStorage.setItem(KEY,JSON.stringify(data));renderSaved();renderSavedTracks();renderPreparedTrips()}
 function toast(s){const e=$('toast');e.textContent=s;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}function fmt(n){return Number(n).toFixed(6)}function coord(p){return `${fmt(p.lat)}, ${fmt(p.lng)}`}
-function setRegionButtons(){ $('saudiBtn').className=currentRegion==='saudi'?'primary':'secondary';$('taymaBtn').className=currentRegion==='tayma'?'primary':'secondary';}
-function showSaudi(){currentRegion='saudi';selectedMapPoint=null;if(rangeCircle)map.removeLayer(rangeCircle);if(taymaMarker)map.removeLayer(taymaMarker);rangeCircle=taymaMarker=null;map.fitBounds([[16,34],[32.5,56]],{padding:[12,12]});$('mapTitle').textContent='المملكة العربية السعودية';$('mapSubtitle').textContent='عرض عام للمملكة';$('mapInstruction').textContent='الخريطة العامة للمملكة العربية السعودية';$('regionHint').textContent='اختر تيماء لعرض النطاق الصحراوي التفصيلي.';setRegionButtons()}
-function showWildRegions(){currentRegion='wild';if(rangeCircle)map.removeLayer(rangeCircle);if(taymaMarker)map.removeLayer(taymaMarker);rangeCircle=taymaMarker=null;map.fitBounds([[25.0,36.0],[30.5,42.5]],{padding:[18,18]});$('mapTitle').textContent='المناطق البرية بين تيماء وحائل والمدينة والجوف';$('mapSubtitle').textContent='أسماء المعالم البرية تظهر عند التكبير';$('mapInstruction').textContent='كبّر الخريطة لإظهار أسماء الجبال والأودية والفياض والآبار والمواقع البرية المسجلة.';$('regionHint').textContent='عرض واسع غير مقيد بدائرة حول تيماء؛ حرّك الخريطة لاستكشاف المناطق المجاورة.';setRegionButtons()}
-function showTayma(){currentRegion='tayma';if(rangeCircle)map.removeLayer(rangeCircle);if(taymaMarker)map.removeLayer(taymaMarker);const km=Number($('radiusSelect').value);rangeCircle=L.circle([TAYMA.lat,TAYMA.lng],{radius:km*1000,color:'#e5b96f',weight:2,fillColor:'#e5b96f',fillOpacity:.10,dashArray:'7 7'}).addTo(map);taymaMarker=L.marker([TAYMA.lat,TAYMA.lng]).addTo(map).bindPopup('<strong>محافظة تيماء</strong><br>مركز النطاق المختار');map.fitBounds(rangeCircle.getBounds(),{padding:[18,18]});$('mapTitle').textContent='تيماء والمناطق الصحراوية المجاورة';$('mapSubtitle').textContent=`نطاق ${km} كم حول مركز تيماء`;$('mapInstruction').textContent=`نطاق توضيحي بنصف قطر ${km} كم حول تيماء`;$('regionHint').textContent=`نصف القطر ${km} كم. الدائرة ليست حدوداً إدارية ولا تحدد طرقاً آمنة.`;$('offlineRadius').textContent=`${km} كم`;setRegionButtons()}
-$('saudiBtn').onclick=showSaudi;$('taymaBtn').onclick=showTayma;$('radiusSelect').onchange=()=>{if(currentRegion==='tayma')showTayma();else $('offlineRadius').textContent=`${$('radiusSelect').value} كم`};
-function renderSaved(){const list=$('savedList');$('savedCount').textContent=data.places.length;if(!data.places.length){list.innerHTML='<div class="empty">لا توجد مواقع محفوظة بعد.</div>';return}list.replaceChildren();data.places.forEach((p,i)=>{const row=document.createElement('div');row.className='saved-item';const dot=document.createElement('i');dot.className='pin-dot';const meta=document.createElement('div');meta.className='saved-meta';const name=document.createElement('strong');name.textContent=p.name;const small=document.createElement('small');small.textContent=coord(p);meta.append(name,small);const go=document.createElement('button');go.textContent='عرض';go.onclick=()=>{map.setView([p.lat,p.lng],15);markers.eachLayer(m=>{if(m.options.placeId===p.id)m.openPopup()})};const del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{if(confirm(`حذف الموقع «${p.name}»؟`)){data.places.splice(i,1);persist();drawMarkers()}};row.append(dot,meta,go,del);list.append(row)})}
+
+let pendingSavedTrip=false;
+function showSavedPlace(p){
+ destination={lat:Number(p.lat),lng:Number(p.lng),name:p.name||'موقع محفوظ'};selectedMapPoint={lat:destination.lat,lng:destination.lng};
+ routeGeometry=null;routeDistanceMeters=null;routeDurationSeconds=null;routeLayer.clearLayers();
+ $('destinationName').textContent=destination.name;$('routeBtn').disabled=false;$('clearRouteBtn').disabled=false;$('startNavBtn').disabled=true;
+ $('routeSummary').textContent='تم تحديد الوجهة من مواقعك المحفوظة. افتح الموقع لرسم المسار وبدء الرحلة.';
+ setMapSummary(destination.name,'جارٍ تجهيز المسار إلى هذا الموقع…');
+ $('mapInstruction').textContent=`الوجهة: ${destination.name}`;
+ if(innerWidth<=800)$('sidebar').classList.remove('open');
+ map.setView([destination.lat,destination.lng],Math.max(map.getZoom(),13));
+ markers.eachLayer(m=>{if(m.options.placeId===p.id)m.openPopup()});
+ pendingSavedTrip=true;openLocationPrompt();
+}
+function renderSaved(){const list=$('savedList');$('savedCount').textContent=data.places.length;if(!data.places.length){list.innerHTML='<div class="empty">لا توجد مواقع محفوظة بعد.</div>';return}list.replaceChildren();data.places.forEach((p,i)=>{const row=document.createElement('div');row.className='saved-item';const dot=document.createElement('i');dot.className='pin-dot';const meta=document.createElement('div');meta.className='saved-meta';const name=document.createElement('strong');name.textContent=p.name;const small=document.createElement('small');small.textContent=coord(p);meta.append(name,small);const go=document.createElement('button');go.textContent='عرض';go.onclick=()=>showSavedPlace(p);const del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{if(confirm(`حذف الموقع «${p.name}»؟`)){data.places.splice(i,1);persist();drawMarkers()}};row.append(dot,meta,go,del);list.append(row)})}
 function placePopupContent(p){const box=document.createElement('div');const b=document.createElement('b');b.textContent=p.name||'الموقع المحدد';const c=document.createElement('div');c.textContent=coord(p);box.append(b,c);if(currentPosition){const km=map.distance([currentPosition.lat,currentPosition.lng],[p.lat,p.lng])/1000;const d=document.createElement('div');d.textContent=`المسافة المباشرة: ${km.toFixed(1)} كم`;const t=document.createElement('div');t.textContent=`وقت تقريبي: ${Math.max(1,Math.round(km/100*60))} دقيقة (على أساس 100 كم/ساعة)`;box.append(d,t)}if(p.notes){const n=document.createElement('p');n.textContent=p.notes;box.append(n)}return box}
 function drawMarkers(){markers.clearLayers();data.places.forEach(p=>{const m=L.marker([p.lat,p.lng]).addTo(markers);m.options.placeId=p.id;m.bindPopup(()=>placePopupContent(p))})}
 function updateConnection(){const on=navigator.onLine;$('connection').classList.toggle('offline',!on);$('connection').innerHTML=`<i></i>${on?'متصل بالإنترنت':'بدون إنترنت'}`}
@@ -67,7 +76,6 @@ function setLayer(which){if(which==='terrain'){if(map.hasLayer(topo)){topo.remov
 // تحميل أسماء المعالم البرية المسجلة في OpenStreetMap حسب الجزء الظاهر من الخريطة.
 function setLabelsVisible(v,announce=true){
  labelsVisible=!!v;try{localStorage.setItem('daleel-labels-visible',labelsVisible?'1':'0')}catch{}
- const btn=$('labelsBtn');if(btn){btn.classList.toggle('active',labelsVisible);btn.setAttribute('aria-pressed',String(labelsVisible));btn.textContent=labelsVisible?'إخفاء الأسماء':'إظهار الأسماء';btn.title=labelsVisible?'إخفاء أسماء المناطق والأماكن البرية':'إظهار أسماء المناطق والأماكن البرية';}
  if(labelsVisible){
   if(!offlineSatelliteMode&&!map.hasLayer(esriLabels))esriLabels.addTo(map);
   if(!map.hasLayer(wildLabels))wildLabels.addTo(map);
@@ -114,7 +122,7 @@ async function fetchOverpass(q,{timeoutMs=100000,signal}={}){
  }
  throw lastErr||Error('overpass');
 }
-map.on('moveend zoomend',scheduleWildLabels);map.whenReady(()=>setLabelsVisible(labelsVisible,false));$('labelsBtn').onclick=()=>setLabelsVisible(!labelsVisible);
+map.on('moveend zoomend',scheduleWildLabels);map.whenReady(()=>setLabelsVisible(true,false));
 $('satelliteBtn').onclick=()=>{if(offlineSatelliteMode){nasaOffline.remove();offlineSatelliteMode=false}if(!map.hasLayer(imagery))imagery.addTo(map);if(labelsVisible){if(!map.hasLayer(esriLabels))esriLabels.addTo(map);if(!map.hasLayer(wildLabels))wildLabels.addTo(map);scheduleWildLabels();}$('satelliteBtn').classList.add('active');$('satelliteBtn').setAttribute('aria-pressed','true');$('layerCredit').textContent='صور الأقمار الصناعية · Esri'};$('terrainBtn').onclick=()=>setLayer('terrain');$('zoomInBtn').onclick=()=>map.zoomIn();$('zoomOutBtn').onclick=()=>map.zoomOut();
 function normalizeArabic(s){return s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u065F\u0670]/g,'').trim()}
 async function search(){const q=$('searchInput').value.trim();if(!q)return;const results=$('searchResults');results.replaceChildren();const nums=q.split(/[ ,،]+/).map(Number);if(nums.length>=2&&nums.every(Number.isFinite)&&Math.abs(nums[0])<=90&&Math.abs(nums[1])<=180){const h={lat:nums[0],lon:nums[1],display_name:`إحداثيات ${q}`,name:'الموقع المحدد'};window.__lastSearchHit=h;showSearchPlace(h);return}const local=data.places.filter(p=>normalizeArabic(p.name).includes(normalizeArabic(q)));if(local.length){local.forEach(p=>{const h={lat:p.lat,lon:p.lng,display_name:p.name,name:p.name};addResult(p.name,coord(p),()=>{window.__lastSearchHit=h;showSearchPlace(h)})});}if(!navigator.onLine){if(!local.length)toast('أنت دون إنترنت؛ البحث متاح في مواقعك المحفوظة فقط');return}const loading=document.createElement('div');loading.className='hint';loading.textContent='جارٍ البحث في أسماء الأماكن…';results.append(loading);try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar,en&countrycodes=sa&q='+encodeURIComponent(q);const response=await fetch(url,{headers:{'Accept':'application/json'}});if(!response.ok)throw Error('search failed');const hits=await response.json();loading.remove();const existing=local.map(p=>coord(p));const filtered=hits.filter(h=>!existing.includes(coord({lat:Number(h.lat),lng:Number(h.lon)})));if(!filtered.length&&!local.length){toast('لم تظهر نتيجة مؤكدة. جرّب اسماً آخر أو الإحداثيات.');return}filtered.forEach(h=>{const fn=()=>{window.__lastSearchHit=h;showSearchPlace(h)};addResult(h.name||h.display_name,h.type||h.class,fn)});}catch{loading.remove();if(!local.length)toast('تعذر البحث الآن؛ تحقق من الاتصال وحاول لاحقاً')}}
@@ -132,7 +140,7 @@ async function ensureCurrentPosition(){
 }
 
 function clearSelectedDestination(){
- destination=null;selectedMapPoint=null;routeGeometry=null;routeDistanceMeters=null;routeDurationSeconds=null;rerouting=false;window.__lastSearchHit=null;
+ destination=null;pendingSavedTrip=false;selectedMapPoint=null;routeGeometry=null;routeDistanceMeters=null;routeDurationSeconds=null;rerouting=false;window.__lastSearchHit=null;
  routeLayer.clearLayers();
  if(searchMarker){map.removeLayer(searchMarker);searchMarker=null;}
  map.closePopup();
@@ -236,7 +244,7 @@ function startNavigation(firstPos){
 
 // Before starting a trip, explicitly ask the user to open/enable device location.
 function openLocationPrompt(){
- if(!routeGeometry?.coordinates?.length){toast('ارسم المسار أولاً قبل بدء الرحلة');return}
+ if(!routeGeometry?.coordinates?.length&&!pendingSavedTrip){toast('ارسم المسار أولاً قبل بدء الرحلة');return}
  if(!destination){toast('حدد الوجهة أولاً');return}
  if(navigating)return;
  $('locationDialogText').textContent='لتحرك السيارة معك وتحديث المسافة والوقت أثناء الرحلة، يحتاج دليل البر إلى فتح موقع الجهاز (GPS) والسماح للمتصفح بالوصول إليه. اضغط الزر التالي، ثم اختر «سماح» إذا ظهر طلب المتصفح.';
@@ -264,7 +272,8 @@ async function enableLocationAndStart(){
   const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:0,timeout:25000}));
   showPosition(pos);
   $('locationDialog').close();
-  startNavigation(pos);
+  if(pendingSavedTrip){pendingSavedTrip=false;await buildRoute();if(routeGeometry?.coordinates?.length&&destination)startNavigation(pos);else toast('تم فتح الموقع وتحديد الوجهة، لكن تعذر رسم المسار');}
+  else startNavigation(pos);
  }catch(e){
   btn.disabled=false;btn.textContent='📍 فتح الموقع وبدء الرحلة';
   if(e&&e.code===1){text.textContent='لم يُفتح الموقع: رُفض إذن الوصول إلى موقعك، فلم تبدأ الرحلة.';hint.textContent='افتح موقع الجوال (GPS)، واسمح بالموقع لهذا الموقع من إعدادات المتصفح، ثم اضغط الزر مجدداً.';}
@@ -275,8 +284,8 @@ async function enableLocationAndStart(){
 }
 $('startNavBtn').onclick=openLocationPrompt;
 $('enableLocationBtn').onclick=enableLocationAndStart;
-$('locationCancelBtn').onclick=()=>$('locationDialog').close();
-$('locationCloseBtn').onclick=()=>$('locationDialog').close();
+$('locationCancelBtn').onclick=()=>{pendingSavedTrip=false;$('locationDialog').close()};
+$('locationCloseBtn').onclick=()=>{pendingSavedTrip=false;$('locationDialog').close()};
 const endNavigation=()=>{
  navigating=false;rerouting=false;offRouteDetector.reset();smoothedSpeedMps=null;lastNavFix=null;if(vehicleAnimFrame)cancelAnimationFrame(vehicleAnimFrame);
  if(navWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(navWatchId);
@@ -445,7 +454,9 @@ $('useOfflineSatBtn').onclick=async()=>{
 };
 updateOfflineStatus();
 
-function updateMenuButton(){const hidden=innerWidth<=800?!$('sidebar').classList.contains('open'):$('appShell').classList.contains('sidebar-hidden');$('menuBtnText').textContent=hidden?'إظهار القائمة':'إخفاء القائمة';$('menuBtn').setAttribute('aria-label',hidden?'إظهار القائمة':'إخفاء القائمة');$('menuBtn').title=hidden?'إظهار القائمة':'إخفاء القائمة';$('menuBtn').setAttribute('aria-expanded',String(!hidden));$('menuBtn').querySelector('.menu-icon').textContent=hidden?'☰':'◀'}$('menuBtn').onclick=()=>{if(innerWidth<=800){$('sidebar').classList.toggle('open')}else{$('appShell').classList.toggle('sidebar-hidden');setTimeout(()=>map.invalidateSize({pan:false}),280)}updateMenuButton();setTimeout(()=>map.invalidateSize({pan:false}),300)};window.addEventListener('resize',updateMenuButton);updateMenuButton();document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x===b));const target={map:'map',saved:'savedPanel',tracks:'trackPanel',offline:'offlinePanel'}[b.dataset.tab];if(innerWidth<=800){$('sidebar').classList.add('open');$(target)?.scrollIntoView({behavior:'smooth',block:'center'})}});
-window.addEventListener('online',()=>{updateConnection();toast('عاد الإنترنت')});window.addEventListener('offline',()=>{updateConnection();toast(navigating?'انقطع الإنترنت — GPS والمسار المحفوظ يستمران':'أنت دون إنترنت — GPS يعمل، والخرائط المحفوظة متاحة')});updateConnection();renderSaved();renderSavedTracks();drawMarkers();showSaudi();
+
+$('mapMenuToggleBtn').onclick=()=>{const bar=document.querySelector('.map-toolbar');const collapsed=bar.classList.toggle('map-menu-collapsed');const btn=$('mapMenuToggleBtn');btn.setAttribute('aria-expanded',String(!collapsed));btn.setAttribute('aria-label',collapsed?'إظهار قائمة الخريطة':'إخفاء قائمة الخريطة');btn.title=collapsed?'إظهار قائمة الخريطة':'إخفاء قائمة الخريطة';setTimeout(()=>map.invalidateSize({pan:false}),60);};
+function updateMenuButton(){const hidden=innerWidth<=800?!$('sidebar').classList.contains('open'):$('appShell').classList.contains('sidebar-hidden');$('menuBtnText').textContent=hidden?'إظهار القائمة':'إخفاء القائمة';$('menuBtn').setAttribute('aria-label',hidden?'إظهار القائمة':'إخفاء القائمة');$('menuBtn').title=hidden?'إظهار القائمة':'إخفاء القائمة';$('menuBtn').setAttribute('aria-expanded',String(!hidden));$('menuBtn').classList.toggle('menu-collapsed',hidden)}$('menuBtn').onclick=()=>{if(innerWidth<=800){$('sidebar').classList.toggle('open')}else{$('appShell').classList.toggle('sidebar-hidden');setTimeout(()=>map.invalidateSize({pan:false}),280)}updateMenuButton();setTimeout(()=>map.invalidateSize({pan:false}),300)};window.addEventListener('resize',updateMenuButton);updateMenuButton();document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x===b));const target={map:'map',saved:'savedPanel',tracks:'trackPanel',offline:'offlinePanel'}[b.dataset.tab];if(innerWidth<=800){$('sidebar').classList.add('open');$(target)?.scrollIntoView({behavior:'smooth',block:'center'})}});
+window.addEventListener('online',()=>{updateConnection();toast('عاد الإنترنت')});window.addEventListener('offline',()=>{updateConnection();toast(navigating?'انقطع الإنترنت — GPS والمسار المحفوظ يستمران':'أنت دون إنترنت — GPS يعمل، والخرائط المحفوظة متاحة')});updateConnection();renderSaved();renderSavedTracks();drawMarkers();map.fitBounds([[16,34],[32.5,56]],{padding:[12,12]});
 let deferredInstall=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false});$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').hidden=true};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.warn);
