@@ -104,3 +104,74 @@ body.navigation-mode .nav-side-info{display:grid;position:absolute;z-index:810;r
 .map-toolbar.map-menu-collapsed .map-menu-toggle svg{transform:rotate(180deg)}
 .map-toolbar.map-menu-collapsed{min-height:0}
 @media(max-width:800px){.map-toolbar{flex-direction:row;flex-wrap:wrap;align-items:center}.map-title{flex:1;min-width:0}.map-actions{order:3}.map-menu-toggle{order:2}}
+
+/* V26: أيقونة تعليمات دائرية صغيرة + نافذة شرح */
+.help-btn{position:absolute;z-index:410;left:16px;bottom:118px;width:44px;height:44px;border-radius:50%;background:#101a14f2;border:2px solid var(--gold);color:var(--gold);font-size:24px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 4px 16px #0008}
+.help-btn:hover,.help-btn:focus-visible{background:var(--gold);color:#1a211b;outline:none}
+body.navigation-mode .help-btn{display:none}
+#helpDialog{width:min(560px,calc(100% - 24px));max-height:min(86dvh,760px);padding:18px}
+#helpDialog .dialog-head{position:sticky;top:0;background:var(--panel);padding-bottom:8px;z-index:1}
+#helpDialog .dialog-head h2{color:var(--gold);margin:0}
+.help-body{overflow:auto;max-height:calc(86dvh - 150px);padding-inline-end:4px}
+.help-body section{border-top:1px solid var(--line);padding:10px 2px}
+.help-body h3{margin:2px 0 5px;font-size:18px;color:var(--text)}
+.help-body p{margin:0;font-size:16px;line-height:1.9;color:var(--muted)}
+#helpDialog .button-row{margin-top:12px}
+#helpDoneBtn{flex:1}
+@media(max-width:800px){.help-btn{left:12px;bottom:200px;width:44px;height:44px}.help-body p{font-size:15px}.help-body h3{font-size:17px}}
+
+/* V27: تصغير الأيقونات والأزرار شوي — كانت كبيرة ومزعجة خصوصاً على الجوال */
+.brand-mark{width:36px;height:36px;border-radius:11px}
+.top-actions .status,.small-btn,.menu-toggle{font-size:16px!important;padding:10px 13px!important}
+.menu-icon{width:22px;height:22px;border-radius:7px}
+.menu-icon svg{width:15px;height:15px}
+.primary,.secondary,.outline,.tool-btn,.layer-btn{font-size:17px!important;padding:11px 14px!important;min-height:44px}
+.map-actions button{font-size:16px!important;min-height:42px;padding:9px 12px!important}
+.map-menu-toggle{min-width:40px}
+.map-menu-toggle svg{width:17px;height:17px}
+.map-float{gap:5px}
+.map-float button{width:32px;height:32px;border-radius:9px;font-size:17px}
+.help-btn{width:37px;height:37px;font-size:20px;border-width:1.5px;left:13px}
+.offline-icon{width:29px;height:29px;font-size:18px;border-radius:8px}
+.vehicle-marker{width:36px;height:36px;font-size:21px}
+body.navigation-mode .vehicle-marker{width:42px;height:42px;font-size:25px}
+.nav-guidance-icon{width:42px;height:42px;flex-basis:42px;font-size:29px}
+#exitNavView{width:33px;height:33px;font-size:21px}
+#navEndButton{padding:11px 15px;font-size:15px}
+@media(max-width:800px){
+ .brand-mark{width:31px;height:31px;border-radius:9px}
+ .small-btn,.menu-toggle{font-size:14px!important;padding:8px 10px!important}
+ .map-actions button{font-size:15px!important;padding:9px 11px!important;min-height:40px}
+ .map-float{top:104px;left:8px}
+ .map-float button{width:31px;height:31px;font-size:16px}
+ .help-btn{left:10px;width:36px;height:36px;font-size:19px}
+ .primary,.secondary,.outline,.tool-btn,.layer-btn{font-size:16px!important;min-height:42px}
+}
+/* V27 جوال: الشاشة مليانة — عناصر أدمج وخريطة أوسع */
+@media(max-width:800px){
+ .topbar{min-height:54px;height:54px;padding:6px 10px}
+ .app-shell{height:calc(100dvh - 54px)}
+ .sidebar{top:54px}
+ .brand{gap:7px}.brand-mark{width:28px;height:28px;border-radius:8px}
+ .brand strong{font-size:18px!important}.brand small{font-size:12px!important}
+ .small-btn,.menu-toggle{font-size:13px!important;padding:7px 9px!important;border-radius:8px}
+ .menu-icon{width:19px;height:19px;border-radius:6px}.menu-icon svg{width:13px;height:13px}
+ .map-toolbar{min-height:0;padding:6px 9px;gap:5px}
+ .map-title strong{font-size:16px!important}.map-title small{font-size:12px!important}
+ .map-actions{gap:4px}
+ .map-actions button{font-size:13px!important;padding:6px 8px!important;min-height:34px;border-radius:8px}
+ .map-menu-toggle{min-width:34px}.map-menu-toggle svg{width:15px;height:15px}
+ .map-float{top:86px;left:7px;gap:4px}
+ .map-float button{width:28px;height:28px;font-size:15px;border-radius:8px}
+ .help-btn{left:8px;bottom:150px;width:32px;height:32px;font-size:17px}
+ .map-legend{font-size:11px!important;padding:6px 8px!important;gap:8px;bottom:8px;right:6px}
+ .map-instruction{font-size:11px!important;padding:6px 8px!important;bottom:44px;left:6px}
+ .primary,.secondary,.outline,.tool-btn,.layer-btn{font-size:15px!important;padding:8px 11px!important;min-height:38px}
+ select,input,textarea{font-size:16px!important;padding:10px!important;min-height:44px}
+}
+@media(max-width:800px){
+ .map-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .map-actions::-webkit-scrollbar{display:none}
+ .map-actions>*{flex:0 0 auto}
+ .map-menu-toggle{min-height:34px;height:34px;padding:6px 8px!important}
+}
